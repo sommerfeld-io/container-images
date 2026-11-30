@@ -29,24 +29,13 @@ jobs:
     strategy:
       matrix:
         include:
-          - image-name: devcontainer
-            dockerfile-stage: base
-            tag-suffix: ''
-          - image-name: devcontainer
-            dockerfile-stage: ansible
-            tag-suffix: -ansible
-          - image-name: devcontainer
-            dockerfile-stage: go
-            tag-suffix: -go
-          - image-name: folderslint
-            tag-suffix: ''
-          - image-name: ftp-client
-            tag-suffix: ''
-          - image-name: revealjs
-            dockerfile-stage: serve
-            tag-suffix: ''
-          - image-name: zensical
-            tag-suffix: ''
+          - { image-name: devcontainer, dockerfile-stage: base, tag-suffix: '' }
+          - { image-name: devcontainer, dockerfile-stage: ansible, tag-suffix: -ansible }
+          - { image-name: devcontainer, dockerfile-stage: go, tag-suffix: -go }
+          - { image-name: folderslint, tag-suffix: '' }
+          - { image-name: ftp-client, tag-suffix: '' }
+          - { image-name: revealjs, dockerfile-stage: serve, tag-suffix: '' }
+          - { image-name: zensical, tag-suffix: '' }
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

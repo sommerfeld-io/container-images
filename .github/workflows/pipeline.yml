@@ -176,8 +176,8 @@ jobs:
   # ----- Build images stage ----------------------------------------------------------------------
 
   build-images:
-    runs-on: ubuntu-latest
-    name: ${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
+    runs-on: ${{ matrix.platform.runner }}
+    name: ${{ matrix.image.image-name }}:${{ github.sha }}${{ matrix.image.tag-suffix }} (${{ matrix.platform.arch }})
     needs: [
       'lint',
       'lint-dockerfiles',
@@ -190,32 +190,31 @@ jobs:
       security-events: write
     strategy:
       matrix:
-        include:
-          - image-name: devcontainer
-            dockerfile-stage: base
-            tag-suffix: ''
-          - image-name: devcontainer
-            dockerfile-stage: ansible
-            tag-suffix: -ansible
-          - image-name: devcontainer
-            dockerfile-stage: go
-            tag-suffix: -go
-          - image-name: folderslint
-            tag-suffix: ''
-          - image-name: ftp-client
-            tag-suffix: ''
-          - image-name: revealjs
-            dockerfile-stage: serve
-            tag-suffix: ''
-          - image-name: zensical
-            tag-suffix: ''
+        # Each image is built natively per platform (no QEMU emulation). The single-arch images are
+        # pushed by digest only and joined into one multi-arch tag by the 'merge-images' job.
+        image:
+          - { image-name: devcontainer, dockerfile-stage: base, tag-suffix: '' }
+          - { image-name: devcontainer, dockerfile-stage: ansible, tag-suffix: -ansible }
+          - { image-name: devcontainer, dockerfile-stage: go, tag-suffix: -go }
+          - { image-name: folderslint, tag-suffix: '' }
+          - { image-name: ftp-client, tag-suffix: '' }
+          - { image-name: revealjs, dockerfile-stage: serve, tag-suffix: '' }
+          - { image-name: zensical, tag-suffix: '' }
+        platform:
+          - { name: linux/amd64, arch: amd64, runner: ubuntu-latest }
+          - { name: linux/arm64, arch: arm64, runner: ubuntu-24.04-arm }
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           submodules: true
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+      - name: Set image repository
+        env:
+          REGISTRY: ${{ env.REGISTRY }}
+          DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
+          IMAGE_NAME: ${{ matrix.image.image-name }}
+        run: echo "IMAGE_REPO=$REGISTRY/$DOCKERHUB_USER/$IMAGE_NAME" >> "$GITHUB_ENV"
+        shell: bash
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Login to Container Registry
@@ -234,46 +233,59 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6.2.0
         with:
-          images: ${{ env.REGISTRY }}/${{ secrets.DOCKERHUB_USER }}/${{ matrix.image-name }}
+          images: ${{ env.IMAGE_REPO }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.title=${{ matrix.image-name }}${{ matrix.tag-suffix }}
-            org.opencontainers.image.description=${{ matrix.image-name }}${{ matrix.tag-suffix }}
+            org.opencontainers.image.title=${{ matrix.image.image-name }}${{ matrix.image.tag-suffix }}
+            org.opencontainers.image.description=${{ matrix.image.image-name }}${{ matrix.image.tag-suffix }}
             org.opencontainers.image.vendor=sommerfeld-io
-            org.opencontainers.image.documentation=https://sommerfeld-io.github.io/container-images/images/${{ matrix.image-name }}
+            org.opencontainers.image.documentation=https://sommerfeld-io.github.io/container-images/images/${{ matrix.image.image-name }}
             dev.containers.source=https://github.com/sommerfeld-io/container-images
-            dev.containers.release=${{ github.sha }}${{ matrix.tag-suffix }}
-            version=${{ github.sha }}${{ matrix.tag-suffix }}
+            dev.containers.release=${{ github.sha }}${{ matrix.image.tag-suffix }}
+            version=${{ github.sha }}${{ matrix.image.tag-suffix }}
             org.opencontainers.image.licenses=MIT
-      - name: Build the Docker image and push to registry
-        if: ${{ !matrix.dockerfile-stage }}
+      - name: Build the Docker image (${{ matrix.platform.name }}) and push by digest
+        id: build
+        if: ${{ !matrix.image.dockerfile-stage }}
         uses: docker/build-push-action@v7
         with:
-          context: components/${{ matrix.image-name }}
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ secrets.DOCKERHUB_USER }}/${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
+          context: components/${{ matrix.image.image-name }}
+          platforms: ${{ matrix.platform.name }}
+          outputs: type=image,name=${{ env.IMAGE_REPO }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
           provenance: true
           sbom: true
-      - name: Build the Docker image stage and push to registry
-        if: ${{ matrix.dockerfile-stage }}
+      - name: Build the Docker image stage (${{ matrix.platform.name }}) and push by digest
+        id: build-stage
+        if: ${{ matrix.image.dockerfile-stage }}
         uses: docker/build-push-action@v7
         with:
-          context: components/${{ matrix.image-name }}
-          platforms: linux/amd64,linux/arm64
-          target: ${{ matrix.dockerfile-stage }}
-          push: true
-          tags: ${{ env.REGISTRY }}/${{ secrets.DOCKERHUB_USER }}/${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
+          context: components/${{ matrix.image.image-name }}
+          platforms: ${{ matrix.platform.name }}
+          target: ${{ matrix.image.dockerfile-stage }}
+          outputs: type=image,name=${{ env.IMAGE_REPO }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
           provenance: true
           sbom: true
-      - name: Verify SBOM attestation was generated for the pushed image
-        uses: ./.github/actions/verify-sbom
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build-stage.outputs.digest || steps.build.outputs.digest }}
+        run: |
+          [ -n "$DIGEST" ] || { echo "::error::No digest returned by the build step"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+        shell: bash
+      - name: Upload digest
+        uses: actions/upload-artifact@v7
         with:
-          image-ref: ${{ env.REGISTRY }}/${{ secrets.DOCKERHUB_USER }}/${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
+          # '--' separates image name from arch, so the download pattern 'devcontainer--*' in
+          # 'merge-images' does not also match 'devcontainer-go--*'
+          name: digests-${{ matrix.image.image-name }}${{ matrix.image.tag-suffix }}--${{ matrix.platform.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
 
-  inspec-images:
+  merge-images:
     runs-on: ubuntu-latest
     name: ${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
     needs: [
@@ -284,26 +296,75 @@ jobs:
     strategy:
       matrix:
         include:
-          - image-name: devcontainer
-            profile-name: devcontainer
-            tag-suffix: ''
-            ansible-variant: 'false'
-            go-variant: 'false'
-          - image-name: devcontainer
-            profile-name: devcontainer
-            tag-suffix: -ansible
-            ansible-variant: 'true'
-            go-variant: 'false'
-          - image-name: devcontainer
-            profile-name: devcontainer
-            tag-suffix: -go
-            ansible-variant: 'false'
-            go-variant: 'true'
-          - image-name: ftp-client
-            profile-name: ftp-client
-            tag-suffix: ''
-            ansible-variant: 'false'
-            go-variant: 'false'
+          - { image-name: devcontainer, tag-suffix: '' }
+          - { image-name: devcontainer, tag-suffix: -ansible }
+          - { image-name: devcontainer, tag-suffix: -go }
+          - { image-name: folderslint, tag-suffix: '' }
+          - { image-name: ftp-client, tag-suffix: '' }
+          - { image-name: revealjs, tag-suffix: '' }
+          - { image-name: zensical, tag-suffix: '' }
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Download digests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: digests-${{ matrix.image-name }}${{ matrix.tag-suffix }}--*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
+      - name: Login to Container Registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Create multi-arch manifest list ${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          REGISTRY: ${{ env.REGISTRY }}
+          DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USER }}
+          IMAGE_NAME: ${{ matrix.image-name }}
+          COMMIT_SHA: ${{ github.sha }}
+          TAG_SUFFIX: ${{ matrix.tag-suffix }}
+        run: |
+          readonly IMAGE="$REGISTRY/$DOCKERHUB_USER/$IMAGE_NAME"
+
+          DIGESTS=(*)
+          if [ "${#DIGESTS[@]}" -ne 2 ]; then
+            echo "::error::Expected 2 digests (amd64 + arm64), found ${#DIGESTS[@]}: ${DIGESTS[*]}"
+            exit 1
+          fi
+
+          SOURCES=()
+          for DIGEST in "${DIGESTS[@]}"; do
+            SOURCES+=("$IMAGE@sha256:$DIGEST")
+          done
+
+          docker buildx imagetools create --tag "$IMAGE:$COMMIT_SHA$TAG_SUFFIX" "${SOURCES[@]}"
+          docker buildx imagetools inspect "$IMAGE:$COMMIT_SHA$TAG_SUFFIX"
+        shell: bash
+      - name: Verify SBOM attestation was generated for the pushed image
+        uses: ./.github/actions/verify-sbom
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ secrets.DOCKERHUB_USER }}/${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
+
+  inspec-images:
+    runs-on: ubuntu-latest
+    name: ${{ matrix.image-name }}:${{ github.sha }}${{ matrix.tag-suffix }}
+    needs: [
+      'merge-images',
+    ]
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - { image-name: devcontainer, profile-name: devcontainer, tag-suffix: '', ansible-variant: 'false', go-variant: 'false' }
+          - { image-name: devcontainer, profile-name: devcontainer, tag-suffix: -ansible, ansible-variant: 'true', go-variant: 'false' }
+          - { image-name: devcontainer, profile-name: devcontainer, tag-suffix: -go, ansible-variant: 'false', go-variant: 'true' }
+          - { image-name: ftp-client, profile-name: ftp-client, tag-suffix: '', ansible-variant: 'false', go-variant: 'false' }
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -380,24 +441,13 @@ jobs:
     strategy:
       matrix:
         include:
-          - image-name: devcontainer
-            dockerfile-stage: base
-            tag-suffix: ''
-          - image-name: devcontainer
-            dockerfile-stage: ansible
-            tag-suffix: -ansible
-          - image-name: devcontainer
-            dockerfile-stage: go
-            tag-suffix: -go
-          - image-name: folderslint
-            tag-suffix: ''
-          - image-name: ftp-client
-            tag-suffix: ''
-          - image-name: revealjs
-            dockerfile-stage: serve
-            tag-suffix: ''
-          - image-name: zensical
-            tag-suffix: ''
+          - { image-name: devcontainer, dockerfile-stage: base, tag-suffix: '' }
+          - { image-name: devcontainer, dockerfile-stage: ansible, tag-suffix: -ansible }
+          - { image-name: devcontainer, dockerfile-stage: go, tag-suffix: -go }
+          - { image-name: folderslint, tag-suffix: '' }
+          - { image-name: ftp-client, tag-suffix: '' }
+          - { image-name: revealjs, dockerfile-stage: serve, tag-suffix: '' }
+          - { image-name: zensical, tag-suffix: '' }
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -461,24 +511,13 @@ jobs:
     strategy:
       matrix:
         include:
-          - image-name: devcontainer
-            dockerfile-stage: base
-            tag-suffix: ''
-          - image-name: devcontainer
-            dockerfile-stage: ansible
-            tag-suffix: -ansible
-          - image-name: devcontainer
-            dockerfile-stage: go
-            tag-suffix: -go
-          - image-name: folderslint
-            tag-suffix: ''
-          - image-name: ftp-client
-            tag-suffix: ''
-          - image-name: revealjs
-            dockerfile-stage: serve
-            tag-suffix: ''
-          - image-name: zensical
-            tag-suffix: ''
+          - { image-name: devcontainer, dockerfile-stage: base, tag-suffix: '' }
+          - { image-name: devcontainer, dockerfile-stage: ansible, tag-suffix: -ansible }
+          - { image-name: devcontainer, dockerfile-stage: go, tag-suffix: -go }
+          - { image-name: folderslint, tag-suffix: '' }
+          - { image-name: ftp-client, tag-suffix: '' }
+          - { image-name: revealjs, dockerfile-stage: serve, tag-suffix: '' }
+          - { image-name: zensical, tag-suffix: '' }
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
