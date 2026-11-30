@@ -2,7 +2,7 @@
 
 The `sommerfeldio/revealjs` image is a utility Docker image used to render [RevealJS](https://revealjs.com) presentations based on Markdown files and HTML templates.
 
-The image is based on the [Docker Hardened Image](https://docs.docker.com/dhi/) `dhi.io/node` (Alpine). It uses the minimal runtime variant without shell or package manager and runs as a non-root user (UID `1000`).
+The image is based on the [Docker Hardened Image](https://docs.docker.com/dhi/) `dhi.io/node` (Debian 13). It uses the minimal runtime variant without shell or package manager and runs as a non-root user (UID `1000`).
 
 - [sommerfeldio/revealjs](https://hub.docker.com/r/sommerfeldio/revealjs) on Docker Hub
 - [Dockerfile source code](https://github.com/sommerfeld-io/container-images/tree/main/components/revealjs) on GitHub
