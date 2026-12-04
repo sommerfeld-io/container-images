@@ -1,4 +1,4 @@
-FROM dhi.io/node:26.13.1-debian13-dev AS base
+FROM dhi.io/node:26.14.0-debian13-dev AS base
 LABEL maintainer="sebastian@sommerfeld.io"
 
 RUN apt-get update \
@@ -12,7 +12,7 @@ WORKDIR /work/reveal.js
 RUN PUPPETEER_SKIP_DOWNLOAD=true npm install
 
 
-FROM dhi.io/node:26.13.1-debian13 AS serve
+FROM dhi.io/node:26.14.0-debian13 AS serve
 LABEL maintainer="sebastian@sommerfeld.io"
 
 COPY --from=base --chown=1000:1000 /work /work
