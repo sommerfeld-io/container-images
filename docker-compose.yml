@@ -194,7 +194,7 @@ services:
     working_dir: &cve-workdir /workspaces/container-images/docs/cve-page
 
   cve-docker-cli:
-    image: docker:29.10.0-cli
+    image: docker:29.10.1-cli
     pull_policy: missing
     user: *cve-user
     volumes:
