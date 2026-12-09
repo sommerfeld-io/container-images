@@ -93,3 +93,13 @@ control 'devcontainer-04' do
     it { should match(%r{^/usr/local/go/bin:}) }
   end
 end
+
+control 'devcontainer-05' do
+  impact 1.0
+  title 'Verify processes started via sudo use umask 0022'
+  desc 'The docker-in-docker feature starts containerd via sudo. With the hardened UMASK 027 from login.defs, unpacked image layers are not readable for containers running as a non-root user.'
+
+  describe command('sudo sh -c umask') do
+    its('stdout.strip') { should eq '0022' }
+  end
+end

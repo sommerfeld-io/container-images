@@ -44,7 +44,13 @@ RUN (type -p wget >/dev/null || (apt update && apt install -y wget)) \
 	&& apt install -y gh
 
 COPY configs/etc/login.defs /etc/login.defs
-RUN chmod 0444 /etc/login.defs \
+
+## Processes started via sudo get umask 0022 instead of the hardened UMASK 027 from login.defs (via
+## pam_umask). The docker-in-docker feature starts containerd via sudo, and with 027 every unpacked image
+## layer gets a 0750 root directory, so containers running as a non-root user fail with "Permission denied"
+## (e.g. "error while loading shared libraries: libstdc++.so.6: cannot open shared object file").
+RUN echo 'session optional pam_umask.so umask=0022' >> /etc/pam.d/sudo \
+    && chmod 0444 /etc/login.defs \
     && chmod o-r /etc/shadow \
     && chmod g+r /etc/shadow \
     && chmod go-r /etc/cron.daily \
