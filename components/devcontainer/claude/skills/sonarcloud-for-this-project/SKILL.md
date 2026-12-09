@@ -1,7 +1,7 @@
 ---
 name: sonarcloud-for-this-project
 description: Inspect the SonarCloud project bound to the current git repository (quality gate, issues, hotspots, coverage, duplications, history, analyses, activity, files, rules) via ready-made curl/jq scripts. Use when the user asks about SonarCloud findings or project health.
-argument-hint: [issues|hotspots|coverage|quality-gate|duplications|history|analyses|activity|files|rule <key>|overview]
+argument-hint: "[issues|hotspots|coverage|quality-gate|duplications|history|analyses|activity|files|rule <key>|overview]"
 ---
 
 # SonarCloud For This Project
