@@ -84,6 +84,67 @@ LABEL maintainer="sebastian@sommerfeld.io"
 
 The `.devcontainer/devcontainer.json` shown above works unchanged for this variant. In addition to everything in the `base` stage, the `go` stage provides the Go toolchain plus `gopls`, `dlv`, and `build-essential` on `PATH` for Go development, debugging, and CGO-based builds.
 
+## Grafana Cloud with gcx (Read-Only)
+
+All variants ship [gcx](https://github.com/grafana/gcx), the Grafana Cloud CLI, so Claude Code can read Grafana Cloud data (alerts, logs, metrics, traces) and the results of existing Grafana Assistant investigations, and use them to propose changes in the repository. MCP is not used.
+
+- `gcx` is installed from a pinned GitHub release (checksum verified) to `/usr/local/bin/gcx`.
+- Bash completion is installed at build time and works in every new terminal.
+- gcx telemetry and update checks are off by default (`GCX_TELEMETRY=disabled`, `GCX_NO_UPDATE_NOTIFIER=1`).
+- `GCX_KEYCHAIN=off` is set, because the container has no OS keychain. `gcx login` stores the credentials in `~/.config/gcx/config.yaml` (mode `0600`) inside the container.
+- The Claude Code skill `/grafana-cloud-read-only` explains the read commands and how to read an investigation.
+
+### Login
+
+The image contains no credentials. Log in manually in a terminal before using the skill, the same way as with `gh auth login`:
+
+```bash
+# Browser-based login, then choose the stack
+gcx login
+
+# Or with a service account token
+gcx login --server https://<stack>.grafana.net --token <token>
+
+# Check the login
+gcx config check
+```
+
+The skill runs `gcx config check` first and tells you to log in if you are not. Claude never runs `gcx login` itself. The login lives in `~/.config/gcx/` inside the container, so you need to log in again after a rebuild.
+
+gcx acts with the permissions of the account you log in with. To be sure that nothing is written to Grafana Cloud, log in with a **service account with read-only permissions**:
+
+| Purpose                              | Permissions                                                                                                                                       |
+|--------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| Logs, metrics, traces and dashboards | `Viewer` basic role (or `datasources:read` and `datasources:query`)                                                                               |
+| Alert rules and groups               | `alert.rules:read`, `folders:read`, `datasources:query`                                                                                           |
+| Assistant investigations             | `plugins.app:access` on `grafana-assistant-app`, `grafana-assistant-app.investigations:read` (and `...investigations.system:read` for alerts/IRM) |
+
+The `Viewer` role alone cannot read Assistant investigations. If you log in with your personal account instead, only the Claude Code guardrails below prevent writes.
+
+### Claude Code Guardrails
+
+`~/.claude/settings.json` in the image makes Claude Code use gcx read-only:
+
+- `permissions.allow` pre-approves the gcx read commands (`list`, `get`, `query`, `labels`, investigation results).
+- `permissions.deny` blocks the known write commands, including `gcx assistant prompt`, `gcx assistant investigations create`, `gcx api` and `--force`.
+- A `PreToolUse` hook (`~/.claude/hooks/gcx-read-only.sh`) blocks every gcx command line that contains a write verb (`create`, `update`, `delete`, `push`, `prompt`, ...), even for gcx commands the deny list does not know.
+- `bypassPermissions` mode is disabled.
+
+Projects can permit more read commands in their own `.claude/settings.json`. They cannot lift the deny rules, because a deny rule always wins over an allow rule from any other scope:
+
+```json
+{
+    "permissions": {
+        "allow": [
+            "Bash(gcx slo definitions list *)",
+            "Bash(gcx slo definitions get *)"
+        ]
+    }
+}
+```
+
+These settings are a guardrail for Claude, not a security boundary. They live in the user-level settings file, which the user (and Claude, after a permission prompt) can change. A project can disable hooks with `disableAllHooks`, and an image that extends this one can replace `~/.claude/settings.json`. Commands such as `curl` with a token from the gcx configuration file are not covered. Read-only access is only guaranteed by logging in with a read-only account.
+
 ## Software Bill of Materials (SBOM)
 
 Every image comes with a Software Bill of Materials (SBOM) in [SPDX](https://spdx.dev) JSON format, one per platform (`linux/amd64`, `linux/arm64`). The SBOM is created with [syft](https://github.com/anchore/syft) at build time and attached to the image on Docker Hub as an attestation. It is available for `edge`, `latest` and every version tag (starting with `0.25.2`) and always matches the image digest the tag points to.

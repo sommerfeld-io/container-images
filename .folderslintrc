@@ -21,6 +21,7 @@
 
 		"components/devcontainer/configs/etc",
         "components/devcontainer/claude/commands",
+        "components/devcontainer/claude/hooks",
         "components/devcontainer/claude/skills/**",
 		"components/folderslint",
 		"components/ftp-client/configs/etc",

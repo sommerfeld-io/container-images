@@ -103,3 +103,57 @@ control 'devcontainer-05' do
     its('stdout.strip') { should eq '0022' }
   end
 end
+
+control 'devcontainer-06' do
+  impact 1.0
+  title 'Verify gcx (Grafana Cloud CLI) is installed with shell completion and read-only Claude settings'
+  desc 'Ensure gcx is on PATH, bash completion is installed, and the user-level Claude Code settings keep gcx read-only.'
+
+  describe file('/usr/local/bin/gcx') do
+    it { should exist }
+    it { should be_executable }
+  end
+
+  describe command('gcx --version') do
+    its('exit_status') { should eq 0 }
+    its('stdout') { should match(/^gcx version \d+\.\d+\.\d+/) }
+  end
+
+  describe file('/usr/share/bash-completion/completions/gcx') do
+    it { should exist }
+    its('size') { should be > 0 }
+  end
+
+  describe os_env('GCX_TELEMETRY') do
+    its('content') { should eq 'disabled' }
+  end
+
+  describe os_env('GCX_KEYCHAIN') do
+    its('content') { should eq 'off' }
+  end
+
+  describe json('/home/vscode/.claude/settings.json') do
+    its(%w(permissions deny)) { should include 'Bash(gcx assistant prompt *)' }
+    its(%w(permissions deny)) { should include 'Bash(gcx assistant investigations create *)' }
+    its(%w(permissions deny)) { should include 'Bash(gcx api *)' }
+    its(%w(permissions allow)) { should include 'Bash(gcx assistant investigations get *)' }
+    its(%w(permissions disableBypassPermissionsMode)) { should eq 'disable' }
+  end
+
+  describe file('/home/vscode/.claude/hooks/gcx-read-only.sh') do
+    it { should exist }
+    it { should be_executable }
+  end
+
+  describe command(%q(echo '{"tool_input":{"command":"gcx assistant investigations create --title x"}}' | /home/vscode/.claude/hooks/gcx-read-only.sh)) do
+    its('exit_status') { should eq 2 }
+  end
+
+  describe command(%q(echo '{"tool_input":{"command":"gcx --context prod assistant prompt hello"}}' | /home/vscode/.claude/hooks/gcx-read-only.sh)) do
+    its('exit_status') { should eq 2 }
+  end
+
+  describe command(%q(echo '{"tool_input":{"command":"gcx assistant investigations list -o json"}}' | /home/vscode/.claude/hooks/gcx-read-only.sh)) do
+    its('exit_status') { should eq 0 }
+  end
+end

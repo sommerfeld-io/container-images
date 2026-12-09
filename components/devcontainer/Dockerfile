@@ -17,6 +17,7 @@ RUN apt-get update \
         vim \
         fastfetch \
         iputils-ping \
+        jq \
         nodejs \
         npm \
     && apt-get clean \
@@ -32,6 +33,32 @@ ARG TASK_TARGET=/tmp/task.deb
 RUN curl -fsSL "https://github.com/go-task/task/releases/download/v${TASK_VERSION}/task_linux_${TARGETARCH}.deb" -o ${TASK_TARGET} \
     && dpkg -i ${TASK_TARGET} \
     && rm ${TASK_TARGET}
+
+## gcx (Grafana Cloud CLI) from a pinned GitHub release, verified against the release checksums. Shell
+## completion for bash is generated at build time, so it is available in every new terminal.
+## No credentials are baked in: users log in manually at runtime with `gcx login`.
+ARG GCX_VERSION=1.10.0
+RUN GCX_TMP="$(mktemp -d)" \
+    && GCX_ARCHIVE="gcx_${GCX_VERSION}_linux_${TARGETARCH}.tar.gz" \
+    && curl -fsSL "https://github.com/grafana/gcx/releases/download/v${GCX_VERSION}/${GCX_ARCHIVE}" -o "${GCX_TMP}/${GCX_ARCHIVE}" \
+    && curl -fsSL "https://github.com/grafana/gcx/releases/download/v${GCX_VERSION}/gcx_${GCX_VERSION}_checksums.txt" -o "${GCX_TMP}/checksums.txt" \
+    && GCX_SHA256="$(awk -v f="${GCX_ARCHIVE}" '$2 == f {print $1}' "${GCX_TMP}/checksums.txt")" \
+    && test -n "${GCX_SHA256}" \
+    && echo "${GCX_SHA256}  ${GCX_TMP}/${GCX_ARCHIVE}" > "${GCX_TMP}/archive.sha256" \
+    && sha256sum -c "${GCX_TMP}/archive.sha256" \
+    && tar -xzf "${GCX_TMP}/${GCX_ARCHIVE}" -C "${GCX_TMP}" gcx \
+    && install -m 0755 "${GCX_TMP}/gcx" /usr/local/bin/gcx \
+    && rm -rf "${GCX_TMP}" \
+    && mkdir -p /usr/share/bash-completion/completions \
+    && /usr/local/bin/gcx completion bash > /usr/share/bash-completion/completions/gcx \
+    && chmod 0644 /usr/share/bash-completion/completions/gcx
+
+## Opt out of gcx anonymous usage telemetry and update checks by default; users can override both.
+ENV GCX_TELEMETRY=disabled
+ENV GCX_NO_UPDATE_NOTIFIER=1
+## The container has no OS keychain (Secret Service), so `gcx login` would fail. Store the credentials in
+## ~/.config/gcx/config.yaml (mode 0600) inside the running container instead, like gh does.
+ENV GCX_KEYCHAIN=off
 
 RUN (type -p wget >/dev/null || (apt update && apt install -y wget)) \
 	&& mkdir -p -m 755 /etc/apt/keyrings \

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(gcx --version)",
+      "Bash(gcx version *)",
+      "Bash(gcx help *)",
+      "Bash(gcx help-tree *)",
+      "Bash(gcx commands *)",
+      "Bash(gcx config view *)",
+      "Bash(gcx config check)",
+      "Bash(gcx config check *)",
+      "Bash(gcx config current-context *)",
+      "Bash(gcx config list-contexts *)",
+      "Bash(gcx alert rules list *)",
+      "Bash(gcx alert rules get *)",
+      "Bash(gcx alert groups list *)",
+      "Bash(gcx alert instances list *)",
+      "Bash(gcx logs query *)",
+      "Bash(gcx logs labels *)",
+      "Bash(gcx metrics query *)",
+      "Bash(gcx metrics labels *)",
+      "Bash(gcx traces query *)",
+      "Bash(gcx assistant investigations list *)",
+      "Bash(gcx assistant investigations get *)",
+      "Bash(gcx assistant investigations get-narrative *)",
+      "Bash(gcx assistant investigations list-evidence *)",
+      "Bash(gcx assistant investigations list-messages *)",
+      "Bash(gcx assistant investigations list-tool-calls *)",
+      "Bash(gcx assistant usage get *)"
+    ],
+    "deny": [
+      "Bash(gcx assistant prompt *)",
+      "Bash(gcx * assistant prompt *)",
+      "Bash(gcx assistant investigations create *)",
+      "Bash(gcx * assistant investigations create *)",
+      "Bash(gcx assistant investigations cancel *)",
+      "Bash(gcx * assistant investigations cancel *)",
+      "Bash(gcx assistant investigations pause *)",
+      "Bash(gcx * assistant investigations pause *)",
+      "Bash(gcx assistant investigations resume *)",
+      "Bash(gcx * assistant investigations resume *)",
+      "Bash(gcx assistant investigations share *)",
+      "Bash(gcx * assistant investigations share *)",
+      "Bash(gcx assistant investigations mode *)",
+      "Bash(gcx * assistant investigations mode *)",
+      "Bash(gcx assistant watchers *)",
+      "Bash(gcx * assistant watchers *)",
+      "Bash(gcx assistant mcp-servers *)",
+      "Bash(gcx * assistant mcp-servers *)",
+      "Bash(gcx assistant github-account *)",
+      "Bash(gcx * assistant github-account *)",
+      "Bash(gcx api *)",
+      "Bash(gcx * api *)",
+      "Bash(gcx resources push *)",
+      "Bash(gcx * resources push *)",
+      "Bash(gcx resources delete *)",
+      "Bash(gcx * resources delete *)",
+      "Bash(gcx resources edit *)",
+      "Bash(gcx * resources edit *)",
+      "Bash(gcx * create *)",
+      "Bash(gcx * update *)",
+      "Bash(gcx * upsert *)",
+      "Bash(gcx * delete *)",
+      "Bash(gcx * push *)",
+      "Bash(gcx * --force*)",
+      "Bash(gcx config set *)",
+      "Bash(gcx config unset *)",
+      "Bash(gcx config edit *)",
+      "Bash(gcx config use-context *)",
+      "Bash(gcx login *)",
+      "Bash(gcx login)",
+      "Bash(gcx cloud login *)",
+      "Bash(gcx signup *)",
+      "Bash(gcx setup *)",
+      "Bash(gcx agent skills install *)",
+      "Bash(gcx agent skills update *)",
+      "Bash(gcx agent skills uninstall *)"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME\"/.claude/hooks/gcx-read-only.sh",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
