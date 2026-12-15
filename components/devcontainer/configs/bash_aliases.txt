@@ -1,5 +1,18 @@
 alias ls='ls -a --color=auto'
-alias ll='ls -alF --color=auto'
+
+## eza replaces the traditional ll alias. Colors and options match the eza role from
+## sommerfeld-io/ansible-roles-collection. LS_COLORS is cleared for eza so inherited styles
+## cannot add underlines; the shell's LS_COLORS is unchanged.
+if command -v eza >/dev/null 2>&1; then
+  export EZA_COLORS="reset:di=1;34:fi=37:ln=37:lp=38;5;246:or=38;5;246:bO=0:mp=1;34:pi=37:so=37:bd=37:cd=37:ex=32:"
+  EZA_COLORS+="ur=37:uw=37:ux=37:ue=37:gr=37:gw=37:gx=37:tr=37:tw=37:tx=37:su=37:sf=37:xa=37:"
+  EZA_COLORS+="sn=38;5;246:sb=38;5;246:uu=37:uR=37:un=37:gu=37:gR=37:gn=37:lc=37:lm=37:da=38;5;246:xx=38;5;246:"
+  EZA_COLORS+="hd=38;5;246:Gm=38;5;208:Go=38;5;208:Gc=38;5;208:Gd=38;5;208"
+  alias eza='LS_COLORS= eza -aa -l --header --classify=always -g --binary --total-size --group-directories-first --git-repos-no-status --color=auto'
+  alias ll='LS_COLORS= eza -aa -l --header --classify=always -g --binary --total-size --group-directories-first --git-repos-no-status --color=auto'
+else
+  alias ll='ls -alF --color=auto'
+fi
 
 export LOG_DONE="[\e[32mDONE\e[0m]"
 export LOG_ERROR="[\e[1;31mERROR\e[0m]"

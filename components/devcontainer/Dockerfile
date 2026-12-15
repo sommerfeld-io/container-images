@@ -16,6 +16,7 @@ RUN apt-get update \
         pre-commit \
         vim \
         fastfetch \
+        eza \
         iputils-ping \
         jq \
         nodejs \
