@@ -132,7 +132,7 @@ ENV PATH="${ANSIBLE_DEV_TOOLS_VENV}/bin:${PATH}"
 FROM base AS go
 LABEL maintainer="sebastian@sommerfeld.io"
 
-ARG GO_VERSION=1.27.2
+ARG GO_VERSION=1.27.5
 ARG TARGETARCH
 
 USER root
