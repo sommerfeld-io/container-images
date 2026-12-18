@@ -186,7 +186,7 @@ services:
   # CVE_DOCKER_CONFIG_DIR: Docker config (auth only) prepared by docs/cve-page/scripts/lib.sh, read-only.
 
   cve-yq:
-    image: mikefarah/yq:4.54.3
+    image: mikefarah/yq:4.55.1
     pull_policy: missing
     user: &cve-user ${CVE_UID:-1000}:${CVE_GID:-1000}
     volumes:
