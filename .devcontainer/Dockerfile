@@ -1,2 +1,2 @@
-FROM sommerfeldio/devcontainer:1.2.0
+FROM sommerfeldio/devcontainer:1.3.2
 LABEL maintainer="sebastian@sommerfeld.io"
