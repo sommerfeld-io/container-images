@@ -229,7 +229,7 @@ services:
       XDG_CACHE_HOME: /workspaces/container-images/docs/cve-page/cache/syft
 
   cve-grype:
-    image: anchore/grype:v0.122.1
+    image: anchore/grype:v0.124.0
     pull_policy: missing
     user: *cve-user
     volumes:
