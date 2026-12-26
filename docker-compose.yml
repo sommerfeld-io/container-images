@@ -215,7 +215,7 @@ services:
       - docker
 
   cve-syft:
-    image: anchore/syft:v1.57.2
+    image: anchore/syft:v1.58.0
     pull_policy: missing
     user: *cve-user
     volumes:
