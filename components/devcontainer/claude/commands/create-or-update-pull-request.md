@@ -64,7 +64,7 @@ The PR body must be well-formatted Markdown with real line breaks and spacing so
 The title must follow `<type>(optional scope): <description>` where type is one of:
 
 | Type | Semver effect | When to use |
-|------|--------------|-------------|
+| ------ | -------------- | ------------- |
 | `feat` | MINOR | Introduces a new feature |
 | `fix` | PATCH | Patches a bug |
 | `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test` | none | All other changes |

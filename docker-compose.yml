@@ -52,7 +52,23 @@ services:
     command: .
     tty: *tty
 
-  markdown-links:
+  # Lints every Markdown file of this repo (rules: .markdownlint.yml). Excluded: third-party and
+  # generated files.
+  lint-markdown:
+    image: davidanson/markdownlint-cli2:v0.23.3
+    volumes: *volumes
+    working_dir: *default-workdir
+    entrypoint: markdownlint-cli2
+    command:
+      - "**/*.md"
+      - "#**/node_modules"
+      - "#**/.terraform"
+      - "#target"
+      - "#_bmad"
+      - "#.claude/skills/bmad-*/**"
+    tty: *tty
+
+  lint-markdown-links:
     image: lycheeverse/lychee:latest
     volumes: *volumes
     working_dir: *default-workdir

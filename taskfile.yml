@@ -47,9 +47,8 @@ tasks:
       - task: cleanup:inspec
       - task: cleanup:filesystem
       - task: symlinks
-      - for: ['yaml', 'workflows', 'filenames', 'folders']
+      - for: ['yaml', 'workflows', 'filenames', 'folders', 'markdown', 'markdown-links']
         cmd: docker compose up lint-{{ .ITEM }} --exit-code-from lint-{{ .ITEM }}
-      - cmd: docker compose up markdown-links --exit-code-from markdown-links
       - for: &images ['devcontainer', 'folderslint', 'ftp-client', 'revealjs', 'zensical']
         task: lint:dockerfile
         vars: { IMAGE: '{{ .ITEM }}' }

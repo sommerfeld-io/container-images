@@ -2,10 +2,11 @@
 name: "Pipeline: Docs"
 
 # Lints the Markdown docs and builds the whole docs site and publishes it to GitHub Pages:
-#   * markdown-links: checks the links in all Markdown files (docker compose service markdown-links)
+#   * lint: matrix of docker compose linters (services lint-<linter>): markdown lints all Markdown
+#     files, markdown-links checks their links. To add a linter, add its name to the matrix.
 #   * docs: the static docs site (docs/static-site), built with zensical (task docs:static-site:generate + docs-build)
 #     and the CVE page (docs/cve-page), published under /cve/
-# Both jobs run in parallel. Runs the same tasks as locally - no lint, generate, scan or build logic
+# All jobs run in parallel. Runs the same tasks as locally - no lint, generate, scan or build logic
 # lives here. This is the only workflow that lints Markdown and builds and deploys the docs.
 
 on:
@@ -25,7 +26,7 @@ on:
 
 # Never more than one run on main at a time (all docs builds and deployments run on main: pushes,
 # workflow_run, schedule). A running build is not cancelled (it may be deploying); GitHub keeps only
-# the newest pending run. Runs on other branches/PRs (markdown-links only) cancel their predecessor.
+# the newest pending run. Runs on other branches/PRs (lint only) cancel their predecessor.
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -41,13 +42,17 @@ env:
 
 jobs:
 
-  markdown-links:
+  lint:
     runs-on: ubuntu-latest
+    name: ${{ matrix.linter }}
     # Not after "Pipeline: Commit + Test" or "Pipeline: Release": the push that started them already
     # ran this job.
     if: ${{ github.event_name != 'workflow_run' }}
     permissions:
       contents: read
+    strategy:
+      matrix:
+        linter: ['markdown', 'markdown-links']
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -65,8 +70,10 @@ jobs:
           registry: ${{ env.REGISTRY_DHI }}
           username: ${{ secrets.DOCKERHUB_USER }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Run markdown-links from docker-compose.yml
-        run: docker compose up markdown-links --exit-code-from markdown-links
+      - name: Run lint-${{ matrix.linter }} from docker-compose.yml
+        env:
+          LINTER: ${{ matrix.linter }}
+        run: docker compose up "lint-$LINTER" --exit-code-from "lint-$LINTER"
         shell: bash
 
   docs:
