@@ -55,7 +55,7 @@ services:
   # Lints every Markdown file of this repo (rules: .markdownlint.yml). Excluded: third-party and
   # generated files, and the skills submodule (it has its own linters).
   lint-markdown:
-    image: davidanson/markdownlint-cli2:v0.23.3
+    image: davidanson/markdownlint-cli2:v0.25.0
     volumes: *volumes
     working_dir: *default-workdir
     entrypoint: markdownlint-cli2
