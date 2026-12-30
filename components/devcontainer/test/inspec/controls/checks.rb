@@ -158,3 +158,26 @@ control 'devcontainer-06' do
     its('exit_status') { should eq 0 }
   end
 end
+
+control 'devcontainer-07' do
+  impact 1.0
+  title 'Claude skills'
+  desc 'Skill folders from the skills submodule are installed, other files of its root are not (.dockerignore)'
+
+  %w(
+    create-or-update-pull-request
+    github-actions-troubleshoot
+    grafana-cloud-read-only
+    sonarcloud-for-this-project
+    transcript-to-markdown
+  ).each do |skill|
+    describe file("/home/vscode/.claude/skills/#{skill}/SKILL.md") do
+      it { should exist }
+      its('owner') { should eq 'vscode' }
+    end
+  end
+
+  describe command('find /home/vscode/.claude/skills -mindepth 1 -maxdepth 1 -not -type d') do
+    its('stdout') { should eq '' }
+  end
+end

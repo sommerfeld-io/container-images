@@ -79,8 +79,16 @@ tasks:
 
   # ===============================================================================================
 
+  # Runs before every image build, so the images contain the latest skills. `run: once` keeps
+  # `task build` from updating again for each image.
+  submodules:update:
+    internal: true
+    run: once
+    cmds:
+      - task: cleanup:update
+
   build:
-    desc: Lint and build all container images
+    desc: Update submodules, lint and build all container images
     cmds:
       - for: *images
         task: build:{{ .ITEM }}
@@ -88,24 +96,27 @@ tasks:
       - task: build:devcontainer-go
 
   build:*:
-    desc: Lint and build container image | Replace * with image name (not path)
+    desc: Update submodules, lint and build container image | Replace * with image name (not path)
     vars:
       IMAGE: '{{ index .MATCH 0 }}'
     cmds:
+      - task: submodules:update
       - task: lint:dockerfile
         vars: { IMAGE: '{{ .IMAGE }}' }
       - docker compose build {{ .IMAGE }}
 
   build:devcontainer-ansible:
-    desc: Lint and build the ansible variant of the devcontainer image
+    desc: Update submodules, lint and build the ansible variant of the devcontainer image
     cmds:
+      - task: submodules:update
       - task: lint:dockerfile
         vars: { IMAGE: 'devcontainer' }
       - docker compose build devcontainer-ansible
 
   build:devcontainer-go:
-    desc: Lint and build the go variant of the devcontainer image
+    desc: Update submodules, lint and build the go variant of the devcontainer image
     cmds:
+      - task: submodules:update
       - task: lint:dockerfile
         vars: { IMAGE: 'devcontainer' }
       - docker compose build devcontainer-go

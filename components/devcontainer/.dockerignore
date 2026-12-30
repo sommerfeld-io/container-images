@@ -1,0 +1,7 @@
+# claude/skills is a git submodule (https://github.com/sommerfeld-io/skills). Only its skill folders belong in the
+# image, complete with all subfolders.
+#
+# This rule ignores everything directly in claude/skills/ with a dot in its name: README.md, CLAUDE.md,
+# docker-compose.yml, the linter definitions, .git and other hidden folders. The skill folders have no dot in their
+# names, so they are copied. Files inside the skill folders are not affected.
+claude/skills/*.*

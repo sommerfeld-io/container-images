@@ -50,6 +50,7 @@ ignore:
   - .claude/settings.local.json
   - node_modules
   - target
+  - components/devcontainer/claude/skills # submodule with its own linters
   - docs/cve-page/work
   - docs/cve-page/cache
   - docs/cve-page/public

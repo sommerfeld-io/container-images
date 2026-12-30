@@ -53,7 +53,7 @@ services:
     tty: *tty
 
   # Lints every Markdown file of this repo (rules: .markdownlint.yml). Excluded: third-party and
-  # generated files.
+  # generated files, and the skills submodule (it has its own linters).
   lint-markdown:
     image: davidanson/markdownlint-cli2:v0.23.3
     volumes: *volumes
@@ -66,6 +66,7 @@ services:
       - "#target"
       - "#_bmad"
       - "#.claude/skills/bmad-*/**"
+      - "#components/devcontainer/claude/skills"
     tty: *tty
 
   lint-markdown-links:

@@ -84,6 +84,10 @@ LABEL maintainer="sebastian@sommerfeld.io"
 
 The `.devcontainer/devcontainer.json` shown above works unchanged for this variant. In addition to everything in the `base` stage, the `go` stage provides the Go toolchain plus `gopls`, `dlv`, and `build-essential` on `PATH` for Go development, debugging, and CGO-based builds.
 
+## Claude Code Skills
+
+All variants ship the Claude Code skills from [sommerfeld-io/skills](https://github.com/sommerfeld-io/skills) in `~/.claude/skills`, for example `/create-or-update-pull-request` and `/github-actions-troubleshoot`. The repository is included as a git submodule in `components/devcontainer/claude/skills`. `.dockerignore` keeps the other files from its root (`README.md`, `CLAUDE.md`, linter definitions) out of the image.
+
 ## Grafana Cloud with gcx (Read-Only)
 
 All variants ship [gcx](https://github.com/grafana/gcx), the Grafana Cloud CLI, so Claude Code can read Grafana Cloud data (alerts, logs, metrics, traces) and the results of existing Grafana Assistant investigations, and use them to propose changes in the repository. MCP is not used.
@@ -186,6 +190,8 @@ task build:devcontainer-ansible
 
 task build:devcontainer-go
 ```
+
+These tasks run `task cleanup:update` first, so the image contains the latest skills. Without `task`, check out the submodules yourself before building (`git submodule update --init --recursive --remote`); otherwise the image contains outdated skills or none.
 
 The underlying Dockerfile exposes explicit `base`, `ansible`, and `go` stages. Equivalent raw Docker commands are shown below using the repository's local tagging convention (`local/devcontainer:dev`, `local/devcontainer:dev-ansible`, and `local/devcontainer:dev-go`):
 
