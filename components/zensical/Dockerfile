@@ -1,2 +1,2 @@
-FROM zensical/zensical:0.1.7
+FROM zensical/zensical:0.1.8
 LABEL maintainer="sebastian@sommerfeld.io"
