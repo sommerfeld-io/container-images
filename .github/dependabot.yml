@@ -74,3 +74,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # All submodules in one pull request. The published devcontainer images contain the skills version
+  # committed here.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: daily # Monday to Friday
+      time: "11:30"
+      timezone: Europe/Berlin
+    groups:
+      submodules:
+        patterns:
+          - "*"

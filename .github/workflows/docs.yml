@@ -13,10 +13,20 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      # Git submodules
+      - '.task'
+      - '.vscode'
+      - 'components/devcontainer/claude/skills'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
+    paths-ignore:
+      # Git submodules
+      - '.task'
+      - '.vscode'
+      - 'components/devcontainer/claude/skills'
   workflow_run:
     workflows: ["Pipeline: Commit + Test", "Pipeline: Release"]
     types: [completed]
