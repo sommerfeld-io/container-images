@@ -74,3 +74,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # The published devcontainer images contain the skills version committed here. .task and .vscode are
+  # not listed, they are updated with `task cleanup:update`.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    allow:
+      - dependency-name: components/devcontainer/claude/skills
+    schedule:
+      interval: weekly
