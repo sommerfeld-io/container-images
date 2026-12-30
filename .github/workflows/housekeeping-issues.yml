@@ -9,6 +9,11 @@ on:
     types:
       - opened
       - assigned
+    paths-ignore:
+      # Git submodules
+      - '.task'
+      - '.vscode'
+      - 'components/devcontainer/claude/skills'
 
 jobs:
   housekeeping-issues:

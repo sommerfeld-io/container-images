@@ -15,6 +15,10 @@ on:
       - '.github/workflows/housekeeping-labels.yml'
       - '.vscode/**'
       - '.gitkeep'
+      # Git submodules
+      - '.task'
+      - '.vscode'
+      - 'components/devcontainer/claude/skills'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches:
@@ -29,6 +33,10 @@ on:
       - '.github/workflows/housekeeping-labels.yml'
       - '.vscode/**'
       - '.gitkeep'
+      # Git submodules
+      - '.task'
+      - '.vscode'
+      - 'components/devcontainer/claude/skills'
   schedule:
     - cron: '0 1 * * 2'
 
